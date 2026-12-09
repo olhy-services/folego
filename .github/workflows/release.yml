@@ -21,7 +21,7 @@ jobs:
       - name: Pacotes (.deb e .tar.gz)
         run: ./scripts/package.sh
       - name: Publicar release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/*.deb
