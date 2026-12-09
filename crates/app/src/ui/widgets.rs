@@ -531,6 +531,14 @@ pub enum Cell {
         strong: bool,
         mono: bool,
     },
+    /// Nome de app com o ícone do sistema à esquerda (espaço reservado mesmo sem ícone,
+    /// para os nomes ficarem alinhados).
+    App {
+        icon: Option<egui::TextureId>,
+        text: String,
+        /// `None` = cor de texto normal.
+        color: Option<Color32>,
+    },
     Bar {
         frac: f32,
         color: Color32,
@@ -544,6 +552,13 @@ pub enum Cell {
 }
 
 impl Cell {
+    pub fn app(icon: Option<egui::TextureId>, text: impl Into<String>) -> Self {
+        Cell::App {
+            icon,
+            text: text.into(),
+            color: None,
+        }
+    }
     pub fn t(s: impl Into<String>) -> Self {
         Cell::Text {
             text: s.into(),
@@ -712,14 +727,45 @@ pub fn table_row(ui: &mut Ui, cols: &[Col], cells: Vec<Cell>) -> (Response, Opti
                 let x = if c.right { r.right() - g.size().x } else { r.left() };
                 ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, color);
             }
+            Cell::App { icon, text, color } => {
+                let color = color.unwrap_or(k.text);
+                const ICON: f32 = 18.0;
+                const GAP: f32 = 10.0;
+                if let Some(id) = icon {
+                    let ir = Rect::from_min_size(pos2(r.left(), r.center().y - ICON / 2.0), vec2(ICON, ICON));
+                    ui.painter().image(
+                        id,
+                        ir,
+                        Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                        Color32::WHITE,
+                    );
+                }
+                let tw = (r.width() - ICON - GAP).max(0.0);
+                let mut job = egui::text::LayoutJob::single_section(
+                    text,
+                    egui::TextFormat::simple(
+                        if icon.is_some() || color == k.text {
+                            font_semi(13.5)
+                        } else {
+                            font(13.5)
+                        },
+                        color,
+                    ),
+                );
+                job.wrap = egui::text::TextWrapping::truncate_at_width(tw);
+                let g = ui.painter().layout_job(job);
+                ui.painter()
+                    .galley(pos2(r.left() + ICON + GAP, r.center().y - g.size().y / 2.0), g, color);
+            }
             Cell::Bar { frac, color, text } => {
                 let g = ui.painter().layout_no_wrap(text, font(13.0), k.text);
-                let tw = 74.0;
+                // A barra ocupa só o espaço que sobra à esquerda do texto, nunca por baixo dele.
+                let tw = g.size().x;
                 ui.painter()
-                    .galley(pos2(r.right() - g.size().x, r.center().y - g.size().y / 2.0), g, k.text);
+                    .galley(pos2(r.right() - tw, r.center().y - g.size().y / 2.0), g, k.text);
                 let br = Rect::from_min_max(
                     pos2(r.left(), r.center().y - 3.0),
-                    pos2(r.right() - tw - 8.0, r.center().y + 3.0),
+                    pos2(r.right() - tw - 12.0, r.center().y + 3.0),
                 );
                 if br.width() > 20.0 {
                     paint_bar(ui, br, frac, color, k.raised);

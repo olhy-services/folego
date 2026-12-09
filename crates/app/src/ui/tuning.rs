@@ -170,33 +170,52 @@ pub fn show(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
     // ------------------------------------------------ presets
     let presets: Vec<_> = Preset::ALL.iter().map(|p| (*p, p.request(s.mem.total))).collect();
     let w = ui.available_width();
-    let pw = if w >= 820.0 { ((w - 12.0) / 2.0).floor() } else { w };
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = egui::vec2(12.0, 12.0);
-        for (p, req) in &presets {
-            let changes = describe_changes(req, s);
-            let pending: Vec<&String> = changes.iter().filter(|c| !is_noop(c)).collect();
-            ui.allocate_ui_with_layout(egui::vec2(pw, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.set_width(pw);
-                widgets::panel(ui, p.name(), |ui| {
-                    ui.add(egui::Label::new(RichText::new(p.description()).font(font(13.0)).color(k.muted)).wrap());
-                    ui.add_space(8.0);
-                    for c in &changes {
-                        let color = if is_noop(c) { k.faint } else { k.text };
-                        ui.add(egui::Label::new(RichText::new(c).font(font(12.5)).color(color)).wrap());
-                    }
-                    ui.add_space(10.0);
-                    ui.horizontal(|ui| {
-                        if pending.is_empty() {
-                            widgets::pill(ui, Some(super::icons::Icon::Ok), "Já aplicado", k.ok);
-                        } else if ui.add(Btn::primary("Aplicar…").enabled(can)).clicked() {
-                            app.confirm = Some(Confirm::Apply(req.clone(), changes.clone()));
+    let side_by_side = w >= 820.0;
+    let pw = if side_by_side { ((w - 12.0) / 2.0).floor() } else { w };
+    // Cartões lado a lado com a mesma altura: o corpo de cada um ganha espaço até a
+    // altura do maior (medida no quadro anterior), e o botão fica sempre na base.
+    let body_id = egui::Id::unique("tuning-preset-body-h");
+    let body_max: f32 = if side_by_side {
+        ui.ctx().data(|d| d.get_temp(body_id)).unwrap_or(0.0)
+    } else {
+        0.0
+    };
+    let mut measured: f32 = 0.0;
+    for row in presets.chunks(if side_by_side { 2 } else { 1 }) {
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 12.0;
+            for (p, req) in row {
+                let changes = describe_changes(req, s);
+                let pending: Vec<&String> = changes.iter().filter(|c| !is_noop(c)).collect();
+                ui.allocate_ui_with_layout(egui::vec2(pw, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+                    ui.set_width(pw);
+                    widgets::panel(ui, p.name(), |ui| {
+                        let top = ui.cursor().top();
+                        ui.add(egui::Label::new(RichText::new(p.description()).font(font(13.0)).color(k.muted)).wrap());
+                        ui.add_space(8.0);
+                        for c in &changes {
+                            let color = if is_noop(c) { k.faint } else { k.text };
+                            ui.add(egui::Label::new(RichText::new(c).font(font(12.5)).color(color)).wrap());
                         }
+                        let body = ui.cursor().top() - top;
+                        measured = measured.max(body);
+                        ui.add_space(10.0 + (body_max - body).max(0.0));
+                        ui.horizontal(|ui| {
+                            if pending.is_empty() {
+                                widgets::pill(ui, Some(super::icons::Icon::Ok), "Já aplicado", k.ok);
+                            } else if ui.add(Btn::primary("Aplicar…").enabled(can)).clicked() {
+                                app.confirm = Some(Confirm::Apply(req.clone(), changes.clone()));
+                            }
+                        });
                     });
                 });
-            });
-        }
-    });
+            }
+        });
+    }
+    if (measured - body_max).abs() > 0.5 {
+        ui.ctx().data_mut(|d| d.insert_temp(body_id, measured));
+        ui.ctx().request_repaint();
+    }
     ui.add_space(4.0);
 
     // ------------------------------------------------ manual

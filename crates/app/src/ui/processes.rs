@@ -186,7 +186,7 @@ pub fn show(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
                 ui,
                 &COLS,
                 vec![
-                    Cell::strong(name),
+                    Cell::app(app.icons.get(ui.ctx(), &a.key), name),
                     Cell::muted(a.count.to_string()),
                     Cell::t(bytes(a.rss_anon)),
                     if a.swap > 0 {
@@ -246,10 +246,12 @@ pub fn show(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
                         ui,
                         &COLS,
                         vec![
-                            Cell::colored(
-                                format!("      {}  ·  {}", m.name, m.pid),
-                                if selected { k.accent } else { k.text },
-                            ),
+                            // Sem ícone: o nome do processo alinha com o nome do app, logo abaixo.
+                            Cell::App {
+                                icon: None,
+                                text: format!("{}  ·  {}", m.name, m.pid),
+                                color: Some(if selected { k.accent } else { k.muted }),
+                            },
                             Cell::Empty,
                             Cell::t(bytes(m.rss_anon)),
                             if m.swap > 0 {
@@ -345,20 +347,28 @@ pub fn details_panel(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
     let _ = (redact, &home);
     let r = |s: &str| -> String { super::anon_text(s, redact) };
     let Some(d) = app.details.as_mut() else { return };
-    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-        ui.horizontal(|ui| {
-            let title = d
-                .data
-                .as_ref()
-                .map(|x| x.name.clone())
-                .unwrap_or_else(|| format!("PID {}", d.pid));
-            ui.label(widgets::semi(title, 18.0).color(k.text));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add(Btn::ghost("Fechar").small()).clicked() {
-                    close = true;
-                }
-            });
+    // Cabeçalho fixo: o título e o "Fechar" não rolam junto com os detalhes.
+    ui.horizontal(|ui| {
+        let title = d
+            .data
+            .as_ref()
+            .map(|x| x.name.clone())
+            .unwrap_or_else(|| format!("PID {}", d.pid));
+        ui.add(egui::Label::new(widgets::semi(title, 18.0).color(k.text)).truncate());
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if ui.add(Btn::ghost("Fechar").small()).on_hover_text("Esc").clicked() {
+                close = true;
+            }
         });
+    });
+    if let Some(x) = &d.data {
+        ui.label(widgets::muted(
+            ui,
+            format!("PID {} · {} · app {}", x.pid, r(&x.user), d.app),
+        ));
+    }
+    ui.add_space(8.0);
+    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
         let Some(x) = &d.data else {
             ui.add_space(8.0);
             widgets::empty_state(
@@ -370,13 +380,6 @@ pub fn details_panel(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
             );
             return;
         };
-        ui.horizontal(|ui| {
-            ui.label(widgets::muted(
-                ui,
-                format!("PID {} · {} · app {}", x.pid, r(&x.user), d.app),
-            ));
-        });
-        ui.add_space(6.0);
         ui.horizontal(|ui| {
             let color = if x.state.starts_with("esperando o disco") || x.state.starts_with("zumbi") {
                 k.warn

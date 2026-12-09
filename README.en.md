@@ -57,7 +57,7 @@ And it is **light**: measured on the author's laptop (10th-gen Intel i5, 11 GiB)
 <tr>
 <td width="50%">
 
-**Processes per app**, with each app's processes, details and End button
+**Processes per app**, with the app icon from your system theme, each app's processes, a details panel (closes with Esc or a click outside) and End button
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/processo-detalhes-claro.png">

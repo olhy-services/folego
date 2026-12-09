@@ -6,6 +6,7 @@
 
 pub mod caches;
 pub mod collector;
+pub mod desktop;
 pub mod diagnose;
 pub mod docker;
 pub mod format;

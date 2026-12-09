@@ -73,7 +73,7 @@ pub fn show(_app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
     widgets::panel(ui, "Dispositivos de swap", |ui| {
         const COLS: [Col; 5] = [
             col("Dispositivo", 0.0, false),
-            col("Tipo", 150.0, false),
+            col("Tipo", 190.0, false),
             col("Uso", 260.0, true),
             col("Prioridade", 96.0, true),
             col("", 0.0, false),
@@ -85,11 +85,7 @@ pub fn show(_app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
         }
         for sw in &s.swaps {
             let (kind, color, note) = match sw.kind {
-                SwapKind::Zram => (
-                    "zram (RAM comprimida)",
-                    k.swap,
-                    "usada primeiro quando tem a maior prioridade",
-                ),
+                SwapKind::Zram => ("zram (RAM comprimida)", k.swap, "usada primeiro (maior prioridade)"),
                 SwapKind::File => ("arquivo no SSD", k.disk, "reserva em disco"),
                 SwapKind::Partition => ("partição", k.disk, "reserva em disco"),
             };

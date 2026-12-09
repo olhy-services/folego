@@ -16,6 +16,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Ajustes: presets "Notebook p/ IA" e "Equilibrado", ajuste manual de zram/swapfile/sysctl, backup e reversão.
 - Senha de administrador (polkit) para abrir o app; helper root separado com allowlist.
 - Tema claro e escuro seguindo o sistema.
+- Ícone de cada app (do tema de ícones do sistema, PNG ou SVG) nas tabelas de processos, visão geral e disco.
+- Barra lateral recolhível, só com os ícones (botão no topo ou `Ctrl+B`); a escolha fica salva.
+- Painel de detalhes do processo com cabeçalho fixo; fecha com `Esc` ou clicando fora.
 - Pacote `.deb`, tarball com `install.sh`, CI e release automático por tag.
 
 [0.1.0]: https://github.com/olhy-services/folego/releases/tag/v0.1.0

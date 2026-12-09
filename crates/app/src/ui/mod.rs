@@ -1,6 +1,7 @@
 //! Janela principal: barra lateral, tela de bloqueio, avisos, confirmações e
 //! screenshots automáticas.
 
+mod app_icons;
 mod cleanup;
 mod disk;
 mod hardware;
@@ -154,6 +155,10 @@ pub struct FolegoApp {
     pub tuning: tuning::TuningState,
     /// Painel de detalhes de um processo (aberto ao clicar nele).
     pub details: Option<processes::Details>,
+    /// Ícones dos apps vindos do tema do sistema.
+    pub icons: app_icons::AppIcons,
+    /// Barra lateral só com ícones (Ctrl+B). Fica salva entre aberturas.
+    nav_collapsed: bool,
     screenshots: Option<ScreenshotRun>,
 }
 
@@ -193,6 +198,9 @@ impl FolegoApp {
             procs: Default::default(),
             tuning: Default::default(),
             details: None,
+            icons: Default::default(),
+            // Screenshots do README saem sempre com a barra aberta.
+            nav_collapsed: screenshots.is_none() && nav_pref_path().is_some_and(|p| p.exists()),
             screenshots: screenshots.map(|dir| {
                 let _ = std::fs::create_dir_all(&dir);
                 ScreenshotRun {
@@ -369,20 +377,40 @@ impl FolegoApp {
 
     fn sidebar(&mut self, ui: &mut egui::Ui, v: &View) {
         let k = theme::t(ui);
+        let collapsed = self.nav_collapsed;
         ui.add_space(18.0);
-        ui.horizontal(|ui| {
-            ui.add_space(6.0);
-            brand_mark(ui, 22.0);
-            ui.add_space(2.0);
-            ui.label(RichText::new("fôlego").font(font_semi(17.0)).color(k.text));
-        });
+        let mut toggle = false;
+        if collapsed {
+            ui.vertical_centered(|ui| {
+                brand_mark(ui, 22.0);
+                ui.add_space(14.0);
+                toggle = nav_toggle(ui, Icon::NavExpand, "Expandir menu (Ctrl+B)");
+            });
+        } else {
+            ui.horizontal(|ui| {
+                ui.add_space(6.0);
+                brand_mark(ui, 22.0);
+                ui.add_space(2.0);
+                ui.label(RichText::new("fôlego").font(font_semi(17.0)).color(k.text));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    toggle = nav_toggle(ui, Icon::NavCollapse, "Recolher menu (Ctrl+B)");
+                });
+            });
+        }
+        if toggle {
+            self.set_nav_collapsed(!collapsed);
+        }
         ui.add_space(20.0);
         let attention = v.attention();
         for tab in Tab::ALL {
             let badge = (tab == Tab::Overview && attention > 0).then_some(attention);
-            if nav_item(ui, tab.icon(), tab.label(), self.tab == tab, badge) {
+            let nav = if collapsed { NavStyle::Icon } else { NavStyle::Full };
+            if nav_item(ui, nav, tab.icon(), tab.label(), self.tab == tab, badge) {
                 self.tab = tab;
             }
+        }
+        if collapsed {
+            return;
         }
 
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
@@ -869,6 +897,30 @@ fn save_png(path: &std::path::Path, img: &egui::ColorImage) -> Result<(), String
 }
 
 /// Marca do fôlego: quadrado arredondado no acento com uma onda de respiração.
+/// Arquivo-marcador da preferência "barra lateral recolhida" (existe = recolhida).
+fn nav_pref_path() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|d| !d.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| folego_core::util::home_dir().map(|h| h.join(".config")))?;
+    Some(base.join("folego").join("nav-collapsed"))
+}
+
+impl FolegoApp {
+    fn set_nav_collapsed(&mut self, collapsed: bool) {
+        self.nav_collapsed = collapsed;
+        let Some(p) = nav_pref_path() else { return };
+        if collapsed {
+            if let Some(dir) = p.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&p, b"");
+        } else {
+            let _ = std::fs::remove_file(&p);
+        }
+    }
+}
+
 fn brand_mark(ui: &mut egui::Ui, size: f32) {
     let k = theme::t(ui);
     let (r, _) = ui.allocate_exact_size(vec2(size, size), Sense::hover());
@@ -885,9 +937,40 @@ fn brand_mark(ui: &mut egui::Ui, size: f32) {
         .add(egui::Shape::line(pts, Stroke::new(size * 0.09, k.on_accent)));
 }
 
-fn nav_item(ui: &mut egui::Ui, icon: Icon, label: &str, selected: bool, badge: Option<usize>) -> bool {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NavStyle {
+    /// Ícone e nome.
+    Full,
+    /// Só o ícone (barra recolhida); o nome aparece no tooltip.
+    Icon,
+}
+
+/// Botão de recolher/expandir a barra lateral.
+fn nav_toggle(ui: &mut egui::Ui, icon: Icon, hint: &str) -> bool {
+    let k = theme::t(ui);
+    let (r, resp) = ui.allocate_exact_size(vec2(28.0, 28.0), Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_filled(r, 6.0, k.hover.gamma_multiply(0.7));
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    let fg = if resp.hovered() { k.text } else { k.muted };
+    icons::paint(
+        ui.painter(),
+        Rect::from_center_size(r.center(), vec2(16.0, 16.0)),
+        icon,
+        fg,
+    );
+    resp.on_hover_text(hint).clicked()
+}
+
+fn nav_item(ui: &mut egui::Ui, style: NavStyle, icon: Icon, label: &str, selected: bool, badge: Option<usize>) -> bool {
     let k = theme::t(ui);
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
+    let resp = if style == NavStyle::Icon {
+        resp.on_hover_text(label)
+    } else {
+        resp
+    };
     let hovered = resp.hovered();
     if selected {
         ui.painter()
@@ -896,12 +979,23 @@ fn nav_item(ui: &mut egui::Ui, icon: Icon, label: &str, selected: bool, badge: O
         ui.painter().rect_filled(r, 8.0, k.hover.gamma_multiply(0.7));
     }
     let fg = if selected || hovered { k.text } else { k.muted };
-    icons::paint(
-        ui.painter(),
-        Rect::from_min_size(pos2(r.left() + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)),
-        icon,
-        if selected { k.accent } else { fg },
-    );
+    let icon_rect = match style {
+        NavStyle::Full => Rect::from_min_size(pos2(r.left() + 10.0, r.center().y - 8.0), vec2(16.0, 16.0)),
+        NavStyle::Icon => Rect::from_center_size(r.center(), vec2(16.0, 16.0)),
+    };
+    icons::paint(ui.painter(), icon_rect, icon, if selected { k.accent } else { fg });
+    if style == NavStyle::Icon {
+        // Recolhida: o número vira um ponto no canto do ícone.
+        if badge.is_some() {
+            ui.painter()
+                .circle_filled(pos2(icon_rect.right() + 1.0, icon_rect.top()), 3.5, k.warn);
+        }
+        if hovered {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        ui.add_space(2.0);
+        return resp.clicked();
+    }
     ui.painter().text(
         pos2(r.left() + 36.0, r.center().y),
         Align2::LEFT_CENTER,
@@ -940,9 +1034,12 @@ impl eframe::App for FolegoApp {
             return;
         }
 
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::B)) {
+            self.set_nav_collapsed(!self.nav_collapsed);
+        }
         egui::Panel::left("nav")
             .resizable(false)
-            .exact_size(224.0)
+            .exact_size(if self.nav_collapsed { 64.0 } else { 224.0 })
             .frame(
                 egui::Frame::new()
                     .fill(k.sidebar)
@@ -953,17 +1050,23 @@ impl eframe::App for FolegoApp {
         self.app
             .net_visible
             .store(self.tab == Tab::Network, std::sync::atomic::Ordering::Relaxed);
+        let mut details_rect = None;
+        let details_before = self.details.as_ref().map(|d| d.pid);
         if self.tab == Tab::Processes && self.details.is_some() {
-            egui::Panel::right("details")
-                .resizable(false)
-                .exact_size(380.0)
-                .frame(
-                    egui::Frame::new()
-                        .fill(k.surface)
-                        .stroke(Stroke::new(1.0, k.border))
-                        .inner_margin(egui::Margin::symmetric(20, 20)),
-                )
-                .show(ui, |ui| processes::details_panel(self, ui, &v));
+            details_rect = Some(
+                egui::Panel::right("details")
+                    .resizable(false)
+                    .exact_size(380.0)
+                    .frame(
+                        egui::Frame::new()
+                            .fill(k.surface)
+                            .stroke(Stroke::new(1.0, k.border))
+                            .inner_margin(egui::Margin::symmetric(20, 20)),
+                    )
+                    .show(ui, |ui| processes::details_panel(self, ui, &v))
+                    .response
+                    .rect,
+            );
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(k.bg))
@@ -994,6 +1097,22 @@ impl eframe::App for FolegoApp {
                             });
                     });
             });
+        // O painel de detalhes fecha com Esc ou com um clique fora dele (menos quando o
+        // clique abriu outro processo, que troca o conteúdo do painel).
+        if let Some(rect) = details_rect {
+            if self.confirm.is_none() {
+                let (esc, outside) = ctx.input(|i| {
+                    (
+                        i.key_pressed(egui::Key::Escape),
+                        i.pointer.primary_clicked() && i.pointer.interact_pos().is_some_and(|p| !rect.contains(p)),
+                    )
+                });
+                let same = self.details.as_ref().map(|d| d.pid) == details_before;
+                if esc || (outside && same) {
+                    self.details = None;
+                }
+            }
+        }
         self.toast(&ctx, &v);
         self.confirm_dialog(&ctx);
     }

@@ -17,6 +17,10 @@ pub enum Icon {
     Warn,
     Crit,
     Ok,
+    /// Recolher a barra lateral (seta para a esquerda).
+    NavCollapse,
+    /// Expandir a barra lateral (seta para a direita).
+    NavExpand,
 }
 
 pub fn show(ui: &mut Ui, icon: Icon, size: f32, color: Color32) -> egui::Response {
@@ -122,6 +126,16 @@ pub fn paint(p: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                     p.circle_filled(at(8.0, 11.2), 0.95 * s, color);
                 }
             }
+        }
+        Icon::NavCollapse | Icon::NavExpand => {
+            p.rect_stroke(r(2.0, 3.0, 14.0, 13.0), 2.0 * s, st, egui::StrokeKind::Inside);
+            p.line_segment([at(6.0, 3.0), at(6.0, 13.0)], st);
+            let pts = if icon == Icon::NavCollapse {
+                vec![at(11.0, 6.0), at(9.0, 8.0), at(11.0, 10.0)]
+            } else {
+                vec![at(9.0, 6.0), at(11.0, 8.0), at(9.0, 10.0)]
+            };
+            p.add(Shape::line(pts, st));
         }
         Icon::Warn => {
             p.add(Shape::closed_line(

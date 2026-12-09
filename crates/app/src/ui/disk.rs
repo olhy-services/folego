@@ -6,7 +6,7 @@ use super::{FolegoApp, View};
 use eframe::egui::{self, vec2, RichText};
 use folego_core::format::{bytes, rate};
 
-pub fn show(_app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
+pub fn show(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
     let k = t(ui);
     let s = &v.snap;
     widgets::page_header(
@@ -124,7 +124,7 @@ pub fn show(_app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
                 ui,
                 &COLS,
                 vec![
-                    Cell::strong(&a.key),
+                    Cell::app(app.icons.get(ui.ctx(), &a.key), a.key.clone()),
                     if a.write_rate >= 1.0 {
                         Cell::t(rate(a.write_rate))
                     } else {

@@ -233,7 +233,7 @@ pub fn show(app: &mut FolegoApp, ui: &mut egui::Ui, v: &View) {
                     ui,
                     &COLS,
                     vec![
-                        Cell::strong(&a.key),
+                        Cell::app(app.icons.get(ui.ctx(), &a.key), a.key.clone()),
                         Cell::Bar {
                             frac: (a.rss_anon + a.swap) as f32 / max as f32,
                             color: k.mem,
