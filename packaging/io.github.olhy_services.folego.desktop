@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=fôlego
+GenericName=System Monitor
+GenericName[pt_BR]=Monitor do sistema
+Comment=Monitor and tune memory, swap and disk on laptops running local AI
+Comment[pt_BR]=Monitore e ajuste memória, swap e disco em notebooks que rodam IA local
+Exec=folego
+Icon=io.github.olhy_services.folego
+Terminal=false
+Categories=System;Monitor;
+Keywords=memory;swap;zram;ram;disk;ssd;docker;temperature;monitor;memória;disco;temperatura;
+StartupWMClass=io.github.olhy_services.folego

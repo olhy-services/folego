@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Falha de segurança / Security issue
+    url: https://github.com/olhy-services/folego/security/advisories/new
+    about: Não abra issue pública. Use o reporte privado. / Please report privately.

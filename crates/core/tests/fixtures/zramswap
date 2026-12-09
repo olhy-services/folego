@@ -1,0 +1,4 @@
+# ajustado 2026-12-07 (backup em zramswap.bak-2026-12-07)
+ALGO=zstd
+SIZE=8192
+PRIORITY=100

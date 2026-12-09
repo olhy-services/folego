@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>folego</vendor>
+  <vendor_url>https://github.com/olhy-services/folego</vendor_url>
+  <icon_name>io.github.olhy_services.folego</icon_name>
+
+  <!-- Única ação: executar o helper. Abrir o app e cada ajuste passam por
+       aqui. auth_admin_keep: a senha vale por alguns minutos, então abrir o
+       app e aplicar um ajuste logo em seguida pede a senha uma vez só. -->
+  <action id="io.github.olhy_services.folego.helper">
+    <description>Run the folego system helper</description>
+    <description xml:lang="pt_BR">Executar o assistente de sistema do fôlego</description>
+    <message>Authentication is required to open folego and change memory, swap and hardware settings</message>
+    <message xml:lang="pt_BR">É preciso a senha de administrador para abrir o fôlego e ajustar memória, swap e hardware</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/folego/folego-helper</annotate>
+  </action>
+</policyconfig>

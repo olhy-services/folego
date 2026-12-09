@@ -1,0 +1,35 @@
+name: Bug
+description: Algo não funciona como deveria / Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu / What happened
+      description: E o que você esperava que acontecesse.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Como reproduzir / Steps to reproduce
+      placeholder: "1. Abra a aba ...\n2. Clique em ..."
+  - type: input
+    id: distro
+    attributes:
+      label: Distro e versão / Distro and version
+      placeholder: Ubuntu 24.04, Zorin 17, Pop!_OS 22.04…
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versão do fôlego (folego --version)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Saída do terminal / Terminal output
+      description: Rode `folego` num terminal e cole o que aparecer. Revise antes para não colar dados pessoais.
+      render: text

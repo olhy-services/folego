@@ -1,0 +1,19 @@
+[package]
+name = "folego"
+description = "Monitor de sistema para notebooks que rodam IA local, agentes de código e Docker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "folego"
+path = "src/main.rs"
+
+[dependencies]
+folego-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+libc.workspace = true
+eframe = { version = "0.38", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
+png = "0.18"
