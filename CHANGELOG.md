@@ -2,7 +2,7 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.1.0] - 2026-12-08
 
 ### Adicionado
 - Visão geral com CPU, memória, swap, SSD, temperatura e GPU, cada um com gráfico dos últimos 5 minutos.
@@ -17,3 +17,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Senha de administrador (polkit) para abrir o app; helper root separado com allowlist.
 - Tema claro e escuro seguindo o sistema.
 - Pacote `.deb`, tarball com `install.sh`, CI e release automático por tag.
+
+[0.1.0]: https://github.com/olhy-services/folego/releases/tag/v0.1.0
